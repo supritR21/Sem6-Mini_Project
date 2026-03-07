@@ -1,0 +1,125 @@
+# Model Architecture Configuration
+# Fine-tune these parameters for your specific use case
+
+model:
+  name: "BiLSTM_Attention_FatigueDetector"
+  version: "1.0.0"
+  
+  # Feature Input Configuration
+  feature_extraction:
+    use_mediapipe: true
+    mediapipe_model: "face_landmarker"
+    num_landmarks: 468
+    
+  # Feature Vector Dimensions
+  features:
+    eye_aspect_ratio_dim: 2  # Left EAR, Right EAR
+    mouth_aspect_ratio_dim: 1
+    head_pose_dim: 3  # Pitch, Yaw, Roll
+    blink_rate_dim: 1
+    yawn_duration_dim: 1
+    perclos_dim: 1  # Percentage of eyelid closure
+    gaze_deviation_dim: 1
+    total_feature_dim: 10  # Sum of all above
+  
+  # Temporal Modeling
+  temporal:
+    sequence_length: 30  # frames
+    fps: 30  # camera fps
+    window_duration_seconds: 1  # 30 frames @ 30fps = 1 second
+    sliding_window_step: 5  # frames between windows
+    
+  # LSTM Architecture
+  lstm:
+    lstm_type: "bilstm"  # Options: "lstm", "bilstm", "gru"
+    hidden_size: 128
+    num_layers: 2
+    bidirectional: true
+    dropout: 0.3
+    recurrent_dropout: 0.2
+    
+  # Attention Mechanism
+  attention:
+    use_attention: true
+    attention_type: "scaled_dot_product"  # Options: "additive", "scaled_dot_product", "multi_head"
+    num_heads: 4  # For multi-head attention
+    attention_dim: 64
+    
+  # Dense Layers
+  dense:
+    hidden_dims: [256, 128, 64]
+    activation: "relu"
+    dropout_rates: [0.3, 0.2, 0.1]
+    
+  # Output Layer
+  output:
+    num_classes: 3  # Alert, Drowsy, Micro-sleep
+    activation: "softmax"
+    
+  # Loss Function
+  loss:
+    function: "categorical_crossentropy"
+    class_weights:
+      alert: 1.0
+      drowsy: 2.0
+      micro_sleep: 3.0  # Higher weight for critical state
+      
+  # Regularization
+  regularization:
+    l1: 0.0001
+    l2: 0.0001
+    use_batch_norm: true
+    
+  # Optimization
+  optimizer:
+    type: "adam"
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    beta_1: 0.9
+    beta_2: 0.999
+    epsilon: 1e-7
+
+# Risk Scoring Configuration
+risk_scoring:
+  use_temporal_weighting: true
+  recent_frame_weight: 0.7  # Weight recent frames higher
+  history_window: 60  # frames to consider for trend
+  
+  # Personalization
+  personalization:
+    enable_baseline_adaptation: true
+    baseline_duration_seconds: 120  # Initial calibration period
+    drift_detection_threshold: 0.15
+    
+  # Fatigue Index Fusion
+  feature_fusion:
+    method: "weighted_average"  # Options: "weighted_average", "attention_based", "ensemble"
+    weights:
+      perclos: 0.40
+      yawn_frequency: 0.25
+      blink_irregularity: 0.20
+      head_tilt_duration: 0.15
+
+# Model Checkpoint Configuration
+checkpoint:
+  save_best_only: true
+  monitor_metric: "val_f1_score"
+  mode: "max"  # "min" for loss, "max" for accuracy metrics
+  patience: 15  # Early stopping patience
+  save_frequency: 5  # Save every N epochs
+  keep_top_k_models: 3  # Keep only best 3 models
+
+# Inference Configuration
+inference:
+  batch_size: 1  # Real-time processing
+  num_threads: 2  # CPU threads for inference
+  use_gpu: true
+  device: "cuda"  # Options: "cuda", "cpu"
+  mixed_precision: true
+  quantization:
+    enable: false  # Enable for edge deployment
+    bits: 8
+    
+  # Real-time Performance
+  latency_budget_ms: 33  # ~30 FPS
+  buffer_size: 30  # Frame buffer

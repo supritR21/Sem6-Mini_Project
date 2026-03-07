@@ -1,0 +1,178 @@
+# Training Configuration
+# Hyperparameters for model training
+
+training:
+  # Data Split
+  data_split:
+    train_ratio: 0.70
+    val_ratio: 0.15
+    test_ratio: 0.15
+    stratified: true
+    random_seed: 42
+    
+  # Batch Processing
+  batch_size: 32
+  num_workers: 4
+  prefetch_size: 2
+  drop_last_batch: true
+  
+  # Epochs and Iterations
+  num_epochs: 100
+  steps_per_epoch: null  # None = all batches
+  validation_frequency: 1  # Validate every N epochs
+  
+  # Learning Rate Schedule
+  learning_rate_schedule:
+    type: "cosine_annealing"  # Options: "constant", "exponential", "cosine_annealing", "linear_decay"
+    initial_lr: 0.001
+    min_lr: 0.00001
+    warmup_epochs: 5
+    warmup_type: "linear"  # Options: "linear", "exponential"
+    
+  # Optimizer Settings
+  optimizer:
+    type: "adam"
+    betas: [0.9, 0.999]
+    epsilon: 1e-7
+    weight_decay: 0.0001
+    
+  # Gradient Clipping
+  gradient_clipping:
+    enabled: true
+    max_norm: 1.0
+    norm_type: 2
+    
+  # Data Augmentation
+  augmentation:
+    enabled: true
+    techniques:
+      - "gaussian_noise"  # Small noise to features
+      - "feature_scaling"  # Random scaling
+      - "temporal_jitter"  # Slight time shifts
+      - "temporal_dropout"  # Drop random time steps
+    
+    noise_std: 0.01
+    scale_range: [0.95, 1.05]
+    temporal_jitter_frames: [1, 2]
+    temporal_dropout_prob: 0.1
+    
+  # Class Balance
+  class_balancing:
+    method: "weighted_sampling"  # Options: "oversampling", "undersampling", "weighted_sampling"
+    target_distribution: "balanced"  # Options: "balanced", "original"
+    
+  # Mixed Precision Training
+  mixed_precision:
+    enabled: true
+    dtype: "float16"
+    
+  # Distributed Training
+  distributed:
+    enabled: false
+    backend: "nccl"
+    num_gpus: 1
+
+# Validation Configuration
+validation:
+  # Metrics to Monitor
+  metrics:
+    - "accuracy"
+    - "f1_score"
+    - "precision"
+    - "recall"
+    - "roc_auc"
+    - "confusion_matrix"
+    - "mean_time_to_detect"
+    
+  # Validation Frequency
+  check_frequency: 1  # epochs
+  
+  # Early Stopping
+  early_stopping:
+    enabled: true
+    monitor_metric: "val_f1_score"
+    mode: "max"
+    patience: 15
+    min_delta: 0.001
+    restore_best_weights: true
+
+# Testing Configuration
+testing:
+  # Test Set Evaluation
+  test_batch_size: 64
+  test_metrics:
+    - "accuracy"
+    - "f1_score"
+    - "precision"
+    - "recall"
+    - "specificity"
+    - "roc_auc"
+    - "confusion_matrix"
+    - "detection_latency"
+    - "false_alarm_rate"
+    - "missed_detection_rate"
+    
+  # Ablation Study
+  ablation:
+    enabled: false
+    test_components:
+      - "without_attention"
+      - "without_bidirectional"
+      - "lstm_vs_gru"
+      - "feature_importance"
+
+# Logging and Checkpointing
+logging:
+  # TensorBoard / Wandb
+  use_wandb: false  # Set true for W&B logging
+  wandb_project: "drowsiness-detection"
+  wandb_entity: null
+  
+  # Local Logging
+  log_dir: "./logs"
+  log_frequency: 100  # Log every N steps
+  log_gradients: false
+  log_learning_rate: true
+  
+  # Checkpoint
+  checkpoint_dir: "./checkpoints"
+  save_best_only: true
+  save_frequency: 5  # epochs
+  keep_best_k: 3
+  
+  # Metrics Logging
+  metrics_log_file: "metrics.csv"
+  save_model_config: true
+
+# GPU/Hardware Configuration
+hardware:
+  device: "cuda"  # Options: "cuda", "cpu"
+  cuda_visible_devices: [0]  # GPU indices to use
+  num_threads_cpu: 8
+  
+  # Memory Management
+  memory:
+    gradient_accumulation_steps: 1
+    max_memory_percent: 0.95
+    batch_timeout_seconds: 300
+    
+  # Profiling
+  profiling:
+    enabled: false
+    profile_type: "pytorch"  # pytorch profiler
+    warmup_steps: 10
+    profile_steps: 50
+
+# Reproducibility
+reproducibility:
+  seed: 42
+  deterministic: true  # Slower but reproducible
+  benchmark: false  # cudnn auto-tuning
+  
+# Experiment Tracking
+experiment:
+  name: "baseline_experiment"
+  tags: ["fever1", "lstm", "attention"]
+  notes: "Training BiLSTM with attention for fatigue detection"
+  save_config: true
+  save_to_wandb: false
